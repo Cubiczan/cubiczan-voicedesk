@@ -1,0 +1,10 @@
+# Cubiczan VoiceDesk — automatic Let's Encrypt TLS via sslip.io (no DNS setup needed).
+# Caddy proxies HTTP and WebSocket (wss://) upgrades to the FastAPI app automatically.
+{
+	email sam@cubiczan.com
+}
+
+3-223-247-106.sslip.io {
+	encode zstd gzip
+	reverse_proxy voicedesk:8000
+}

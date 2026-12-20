@@ -1,0 +1,39 @@
+# Cubiczan VoiceDesk on AWS EC2 (cubiczan-ops-vps) behind Caddy with automatic HTTPS + WSS.
+# Usage: sudo docker compose up -d --build
+name: voicedesk
+
+services:
+  voicedesk:
+    build: .
+    image: cubiczan-voicedesk:latest
+    restart: unless-stopped
+    env_file:
+      - deploy/voicedesk.env
+    volumes:
+      - voicedesk-data:/data
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health').status == 200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - voicedesk
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  voicedesk-data:
+  caddy-data:
+  caddy-config:

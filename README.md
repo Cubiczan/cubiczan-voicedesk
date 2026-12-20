@@ -42,6 +42,49 @@ Twilio ConversationRelay ◀═══ WebSocket JSON ═══▶ ConversationRe
 
 ---
 
+## Live Deployment (AWS)
+
+Cubiczan VoiceDesk is deployed on Cubiczan LLC's AWS EC2 server `cubiczan-ops-vps` (account `268874114756`, `us-east-1`) as a Docker Compose stack: the FastAPI app container plus **Caddy 2**, which terminates TLS with an automatic Let's Encrypt certificate and proxies WebSocket (`wss://`) upgrades.
+
+| Purpose | URL |
+| --- | --- |
+| Live Ops & Judge Dashboard | https://3-223-247-106.sslip.io/ |
+| Twilio Voice webhook (**A call comes in**, `HTTP POST`) | `https://3-223-247-106.sslip.io/twiml/inbound` |
+| ConversationRelay WebSocket | `wss://3-223-247-106.sslip.io/ws/conversation-relay` |
+| `<Connect action>` callback | `https://3-223-247-106.sslip.io/twiml/action` |
+| Health | https://3-223-247-106.sslip.io/api/health |
+| Audit chain verification | https://3-223-247-106.sslip.io/api/audit/verify |
+
+The deployment runs `LLM_PROVIDER=mock` (deterministic, zero-cost, always available) and `TWILIO_VALIDATE_SIGNATURE=false` so the TwiML endpoint and judge dashboard work immediately.
+
+### Enabling Twilio signature validation
+
+On the server, edit `/opt/voicedesk/deploy/voicedesk.env` (mode 600, not committed):
+
+```env
+TWILIO_ACCOUNT_SID=ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+TWILIO_AUTH_TOKEN=<your Twilio Auth Token>
+TWILIO_VALIDATE_SIGNATURE=true
+```
+
+Then restart the app: `cd /opt/voicedesk && sudo docker compose up -d voicedesk`. With validation on, requests to `/twiml/inbound` without a valid `X-Twilio-Signature` header are rejected with `403`. Keep `PUBLIC_BASE_URL=https://3-223-247-106.sslip.io` so the TwiML always advertises the `wss://` URL.
+
+### Operating the deployment
+
+```bash
+cd /opt/voicedesk
+sudo docker compose ps                  # status
+sudo docker compose logs -f voicedesk   # app logs
+sudo docker compose restart             # restart app + Caddy
+
+# Update to the latest main:
+git pull && sudo docker compose up -d --build
+```
+
+The SQLite database (calls, tickets, audit ledger) lives in the Docker volume `voicedesk_voicedesk-data`; Caddy's certificates live in `voicedesk_caddy-data` and renew automatically. The Caddy config is `deploy/Caddyfile`.
+
+---
+
 ## Quickstart (Zero-Cost Local Mode)
 
 ```bash
