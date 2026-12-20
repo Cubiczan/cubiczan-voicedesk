@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cubiczan VoiceDesk — Governed Voice AI Ops &amp; Judge Dashboard</title>
+  <style>
+    :root {
+      --bg: #0a0f1c; --panel: #111827; --panel-2: #162033; --border: #24324a;
+      --text: #e5edf7; --muted: #93a4bc; --accent: #38bdf8; --green: #22c55e;
+      --amber: #f59e0b; --red: #ef4444; --purple: #a78bfa;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.45; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 24px; background: #0d1424; border-bottom: 1px solid var(--border); }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo { width: 36px; height: 36px; border-radius: 9px; background: linear-gradient(135deg, #0ea5e9, #6366f1); display: grid; place-items: center; font-weight: 800; color: #fff; }
+    .brand h1 { margin: 0; font-size: 18px; letter-spacing: -0.01em; }
+    .brand p { margin: 0; font-size: 12px; color: var(--muted); }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; }
+    .badge { padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid var(--border); background: var(--panel); }
+    .badge.ok { border-color: rgba(34,197,94,.4); color: #86efac; background: rgba(34,197,94,.12); }
+    .badge.warn { border-color: rgba(245,158,11,.4); color: #fcd34d; background: rgba(245,158,11,.12); }
+    .badge.bad { border-color: rgba(239,68,68,.4); color: #fca5a5; background: rgba(239,68,68,.12); }
+    .badge.info { border-color: rgba(56,189,248,.4); color: #7dd3fc; background: rgba(56,189,248,.12); }
+    main { max-width: 1440px; margin: 0 auto; padding: 20px 24px 40px; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+    .kpi .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+    .kpi .val { font-size: 26px; font-weight: 700; margin-top: 4px; }
+    .grid { display: grid; grid-template-columns: 440px 1fr; gap: 18px; align-items: start; }
+    @media (max-width: 1024px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-bottom: 18px; }
+    .card-hd { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 16px; background: var(--panel-2); border-bottom: 1px solid var(--border); }
+    .card-hd h2 { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: .01em; }
+    .card-bd { padding: 14px 16px; }
+    button { background: #1e293b; color: var(--text); border: 1px solid var(--border); padding: 7px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; transition: .15s; }
+    button:hover { border-color: var(--accent); background: #24354d; }
+    button.primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    button.primary:hover { background: #0369a1; }
+    button.danger { background: rgba(239,68,68,.18); border-color: rgba(239,68,68,.5); color: #fecaca; }
+    input { width: 100%; background: #0b1220; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; font-size: 13px; font-family: inherit; }
+    input:focus { outline: none; border-color: var(--accent); }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .scenarios { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 12px; }
+    .console { background: #070b14; border: 1px solid var(--border); border-radius: 8px; height: 290px; overflow-y: auto; padding: 10px; font-family: var(--mono); font-size: 12px; }
+    .line { margin-bottom: 6px; word-break: break-word; }
+    .line.tx { color: #7dd3fc; } .line.rx { color: #86efac; } .line.sys { color: #cbd5e1; } .line.warn { color: #fcd34d; }
+    .tabs { display: flex; gap: 6px; padding: 10px 16px; background: var(--panel-2); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+    .tab { padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; border: 1px solid transparent; }
+    .tab.active { color: #fff; background: #1e293b; border-color: var(--accent); }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid #1e293b; vertical-align: top; }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .pill.APPROVED { background: rgba(34,197,94,.16); color: #86efac; }
+    .pill.REQUIRES_DUAL_SIGNOFF { background: rgba(245,158,11,.18); color: #fcd34d; }
+    .pill.BLOCKED_POLICY { background: rgba(239,68,68,.2); color: #fca5a5; }
+    .pill.CRITICAL { background: rgba(239,68,68,.22); color: #fca5a5; }
+    .pill.HIGH { background: rgba(245,158,11,.2); color: #fcd34d; }
+    .pill.MEDIUM, .pill.LOW { background: rgba(56,189,248,.16); color: #7dd3fc; }
+    .mono { font-family: var(--mono); font-size: 11.5px; }
+    .muted { color: var(--muted); }
+    pre { background: #070b14; border: 1px solid var(--border); border-radius: 8px; padding: 12px; overflow-x: auto; font-family: var(--mono); font-size: 12px; color: #bae6fd; }
+    .call-box { border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 12px; background: #0d1526; }
+    .call-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; font-size: 12px; }
+    .turn { padding: 5px 8px; border-radius: 6px; margin-bottom: 4px; font-size: 12.5px; }
+    .turn.caller { background: rgba(56,189,248,.1); border-left: 3px solid var(--accent); }
+    .turn.agent { background: rgba(34,197,94,.1); border-left: 3px solid var(--green); }
+    .turn.twilio { background: rgba(167,139,250,.1); border-left: 3px solid var(--purple); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">CV</div>
+      <div>
+        <h1>Cubiczan VoiceDesk</h1>
+        <p>Governed Operations &amp; Finance Voice AI Agent · Twilio ConversationRelay</p>
+      </div>
+    </div>
+    <div class="badges">
+      <span id="badge-llm" class="badge info">LLM: loading...</span>
+      <span id="badge-twilio" class="badge warn">Twilio: checking...</span>
+      <span id="badge-chain" class="badge ok">Audit Chain: verifying...</span>
+    </div>
+  </header>
+  <main>
+    <section class="kpis">
+      <div class="kpi"><div class="label">Calls Handled</div><div id="kpi-calls" class="val">0</div></div>
+      <div class="kpi"><div class="label">Dispatch Tickets</div><div id="kpi-tickets" class="val">0</div></div>
+      <div class="kpi"><div class="label">Barge-In Interrupts</div><div id="kpi-barges" class="val">0</div></div>
+      <div class="kpi"><div class="label">Audit Ledger Entries</div><div id="kpi-audit" class="val">0</div></div>
+    </section>
+    <div class="grid">
+      <div>
+        <div class="card">
+          <div class="card-hd">
+            <h2>Judge ConversationRelay Simulator (Live WebSocket)</h2>
+            <span id="ws-status" class="badge warn">Disconnected</span>
+          </div>
+          <div class="card-bd">
+            <div class="row" style="margin-bottom:10px;">
+              <button id="btn-connect" class="primary">Connect &amp; Send Setup</button>
+              <button id="btn-disconnect">Disconnect</button>
+              <button id="btn-interrupt" class="danger">Barge-In Interrupt</button>
+            </div>
+            <div class="scenarios">
+              <button onclick="sendScenario('Critical equipment fault at Atacama Sector 4 lithium crusher, line stopped')">1. Critical Mine Fault</button>
+              <button onclick="sendScenario('Check invoice INV-4821 for $18,000 to Atacama Lithium Logistics')">2. Approve $18K Invoice</button>
+              <button onclick="sendScenario('Approve wire INV-9012 for $42,000 to Nordic Cobalt Refining')">3. Dual-Signoff $42K</button>
+              <button onclick="sendScenario('Pay invoice INV-9999 for $15,000 to Ural Opaque Metals')">4. Sanctioned Block</button>
+              <button onclick="sendScenario('Schedule an ops review for tomorrow at 2 PM ET for customs hold')">5. Schedule Review</button>
+              <button onclick="sendDtmf('0')">6. DTMF 0 Escalate</button>
+            </div>
+            <div class="row" style="margin-bottom:10px;">
+              <input id="prompt-input" placeholder="Speak as caller (sends Twilio prompt JSON)..." />
+              <button id="btn-send" class="primary">Send</button>
+            </div>
+            <div id="ws-console" class="console"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-hd"><h2>Trigger Outbound Call (Twilio REST API)</h2></div>
+          <div class="card-bd">
+            <div class="row" style="margin-bottom:8px;">
+              <input id="outbound-to" placeholder="+14155551234" value="+14155550199" />
+              <button id="btn-outbound" class="primary">Place Call</button>
+            </div>
+            <pre id="outbound-result" class="mono muted" style="margin:0;">Uses Twilio CreateCall API when configured, or returns dry-run payload.</pre>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="tabs">
+          <div class="tab active" data-tab="calls">Live Calls &amp; Transcripts</div>
+          <div class="tab" data-tab="tickets">Dispatch Tickets</div>
+          <div class="tab" data-tab="audit">SHA-256 Audit Ledger</div>
+          <div class="tab" data-tab="twiml">TwiML Preview</div>
+        </div>
+        <div class="card-bd">
+          <div id="panel-calls"></div>
+          <div id="panel-tickets" style="display:none;"></div>
+          <div id="panel-audit" style="display:none;">
+            <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+              <span id="chain-summary" class="mono muted">Verifying SHA-256 hash chain...</span>
+              <button id="btn-verify-chain" class="primary">Verify Hash Chain</button>
+            </div>
+            <div id="audit-table"></div>
+          </div>
+          <div id="panel-twiml" style="display:none;">
+            <p class="muted" style="margin-top:0;">Exact TwiML returned by <code>POST /twiml/inbound</code>:</p>
+            <pre id="twiml-preview">Loading...</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <script>
+    let ws = null;
+    let activeCallSid = null;
+    let currentTab = "calls";
+    let lastAgentStream = "";
+    const consoleEl = document.getElementById("ws-console");
+    function logLine(cls, text) {
+      const div = document.createElement("div");
+      div.className = "line " + cls;
+      div.textContent = "[" + new Date().toLocaleTimeString() + "] " + text;
+      consoleEl.appendChild(div);
+      consoleEl.scrollTop = consoleEl.scrollHeight;
+    }
+    function connectWS() {
+      if (ws && ws.readyState === WebSocket.OPEN) return;
+      const proto = location.protocol === "https:" ? "wss:" : "ws:";
+      ws = new WebSocket(proto + "//" + location.host + "/ws/conversation-relay");
+      ws.onopen = () => {
+        document.getElementById("ws-status").textContent = "Connected";
+        document.getElementById("ws-status").className = "badge ok";
+        activeCallSid = "CA_JUDGE_" + Math.random().toString(36).slice(2, 10).toUpperCase();
+        ws.send(JSON.stringify({
+          type: "setup",
+          sessionId: "VX_" + Math.random().toString(36).slice(2, 10).toUpperCase(),
+          callSid: activeCallSid,
+          from: "+14155550101",
+          to: "+18005550199",
+          direction: "inbound",
+          customParameters: { source: "judge-simulator" }
+        }));
+        logLine("tx", "TX setup -> " + activeCallSid);
+        refreshAll();
+      };
+      ws.onmessage = (ev) => {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === "text") {
+          lastAgentStream += msg.token;
+          if (msg.last) {
+            logLine("rx", "RX text (final) -> " + lastAgentStream);
+            lastAgentStream = "";
+            refreshAll();
+          }
+        } else if (msg.type === "end") {
+          logLine("warn", "RX end (handoffData) -> " + msg.handoffData);
+          refreshAll();
+        } else {
+          logLine("sys", "RX " + ev.data);
+        }
+      };
+      ws.onclose = () => {
+        document.getElementById("ws-status").textContent = "Disconnected";
+        document.getElementById("ws-status").className = "badge warn";
+        logLine("sys", "WebSocket closed.");
+        refreshAll();
+      };
+    }
+    function sendPrompt(text) {
+      if (!text.trim()) return;
+      if (!ws || ws.readyState !== WebSocket.OPEN) {
+        connectWS();
+        setTimeout(() => sendPrompt(text), 250);
+        return;
+      }
+      ws.send(JSON.stringify({ type: "prompt", voicePrompt: text, lang: "en-US", last: true }));
+      logLine("tx", "TX prompt -> " + text);
+    }
+    function sendScenario(text) {
+      document.getElementById("prompt-input").value = text;
+      sendPrompt(text);
+    }
+    function sendDtmf(digit) {
+      if (!ws || ws.readyState !== WebSocket.OPEN) {
+        connectWS();
+        setTimeout(() => sendDtmf(digit), 250);
+        return;
+      }
+      ws.send(JSON.stringify({ type: "dtmf", digit: digit }));
+      logLine("tx", "TX dtmf -> " + digit);
+    }
+    document.getElementById("btn-connect").onclick = connectWS;
+    document.getElementById("btn-disconnect").onclick = () => ws && ws.close();
+    document.getElementById("btn-interrupt").onclick = () => {
+      if (!ws || ws.readyState !== WebSocket.OPEN) return;
+      const partial = lastAgentStream || "Dispatch ticket DISP-1001 is now";
+      ws.send(JSON.stringify({ type: "interrupt", utteranceUntilInterrupt: partial, durationUntilInterruptMs: 420 }));
+      logLine("warn", "TX interrupt (barge-in) -> " + partial);
+      lastAgentStream = "";
+      setTimeout(refreshAll, 150);
+    };
+    document.getElementById("btn-send").onclick = () => {
+      const inp = document.getElementById("prompt-input");
+      sendPrompt(inp.value);
+      inp.value = "";
+    };
+    document.getElementById("prompt-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") document.getElementById("btn-send").click();
+    });
+    document.getElementById("btn-outbound").onclick = async () => {
+      const to = document.getElementById("outbound-to").value.trim();
+      const res = await fetch("/api/calls/outbound", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ to_number: to, context_note: "Dashboard judge test" })
+      });
+      const data = await res.json();
+      document.getElementById("outbound-result").textContent = JSON.stringify(data, null, 2);
+      refreshAll();
+    };
+    document.querySelectorAll(".tab").forEach(tab => {
+      tab.onclick = () => {
+        document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+        tab.classList.add("active");
+        currentTab = tab.dataset.tab;
+        ["calls","tickets","audit","twiml"].forEach(name => {
+          document.getElementById("panel-" + name).style.display = name === currentTab ? "block" : "none";
+        });
+      };
+    });
+    async function verifyChain() {
+      const res = await fetch("/api/audit/verify");
+      const v = await res.json();
+      const badge = document.getElementById("badge-chain");
+      badge.textContent = v.valid ? ("Audit Chain: VERIFIED (" + v.total_entries + ")") : ("Audit Chain: BROKEN @ #" + v.broken_at_seq);
+      badge.className = "badge " + (v.valid ? "ok" : "bad");
+      document.getElementById("chain-summary").textContent =
+        (v.valid ? "VALID" : "INVALID") + " · Checked " + v.checked_entries + "/" + v.total_entries + " · Head: " + (v.head_hash || "").slice(0, 16) + "...";
+    }
+    document.getElementById("btn-verify-chain").onclick = verifyChain;
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[m]));
+    }
+    async function refreshAll() {
+      const [hRes, cRes, tRes, aRes] = await Promise.all([
+        fetch("/api/health"), fetch("/api/calls"), fetch("/api/tickets"), fetch("/api/audit")
+      ]);
+      const health = await hRes.json();
+      const callsData = await cRes.json();
+      const ticketsData = await tRes.json();
+      const auditData = await aRes.json();
+      document.getElementById("badge-llm").textContent = "LLM: " + health.llm_provider;
+      const tw = document.getElementById("badge-twilio");
+      tw.textContent = health.twilio_configured ? ("Twilio: LIVE (" + health.twilio_phone_number + ")") : "Twilio: Dry-Run (Local Sim)";
+      tw.className = "badge " + (health.twilio_configured ? "ok" : "warn");
+      const totalBarges = callsData.calls.reduce((acc, c) => acc + (c.barge_in_count || 0), 0);
+      document.getElementById("kpi-calls").textContent = callsData.count;
+      document.getElementById("kpi-tickets").textContent = ticketsData.count;
+      document.getElementById("kpi-barges").textContent = totalBarges;
+      document.getElementById("kpi-audit").textContent = auditData.count;
+      const callsEl = document.getElementById("panel-calls");
+      if (!callsData.calls.length) {
+        callsEl.innerHTML = "<p class=\"muted\">No calls yet. Click Connect &amp; Send Setup or pick a Judge Scenario on the left.</p>";
+      } else {
+        callsEl.innerHTML = callsData.calls.map(c =>
+          "<div class=\"call-box\">" +
+          "<div class=\"call-meta\"><span><strong>" + esc(c.call_sid) + "</strong> · <span class=\"muted\">" + esc(c.caller_from || "sim") + "</span></span>" +
+          "<span>Intent: <strong>" + esc(c.intent) + "</strong> · Barge-ins: <strong>" + c.barge_in_count + "</strong> · Status: <strong>" + esc(c.status) + "</strong></span></div>" +
+          c.events.map(e => "<div class=\"turn " + esc(e.speaker) + "\"><strong>" + esc(e.speaker) + " [" + esc(e.event_type) + "]:</strong> " + esc(e.content) + "</div>").join("") +
+          "</div>"
+        ).join("");
+      }
+      const ticketsEl = document.getElementById("panel-tickets");
+      if (!ticketsData.tickets.length) {
+        ticketsEl.innerHTML = "<p class=\"muted\">No dispatch tickets created yet.</p>";
+      } else {
+        ticketsEl.innerHTML = "<table><thead><tr><th>Ticket</th><th>Severity / SLA</th><th>Site / Shipment</th><th>Summary</th><th>Verdict</th></tr></thead><tbody>" +
+          ticketsData.tickets.map(t =>
+            "<tr><td class=\"mono\"><strong>" + esc(t.ticket_id) + "</strong><br><span class=\"muted\">" + esc(t.category) + "</span></td>" +
+            "<td><span class=\"pill " + esc(t.severity) + "\">" + esc(t.severity) + "</span><br><span class=\"muted\">" + t.sla_hours + "h SLA</span></td>" +
+            "<td>" + esc(t.site_or_shipment) + "</td><td>" + esc(t.summary) + "</td>" +
+            "<td><span class=\"pill " + esc(t.policy_verdict) + "\">" + esc(t.policy_verdict) + "</span></td></tr>"
+          ).join("") + "</tbody></table>";
+      }
+      const auditEl = document.getElementById("audit-table");
+      if (!auditData.entries.length) {
+        auditEl.innerHTML = "<p class=\"muted\">No audit entries recorded yet.</p>";
+      } else {
+        auditEl.innerHTML = "<table><thead><tr><th>#</th><th>Action / Rule</th><th>Verdict</th><th>Call SID</th><th>SHA-256 Digest</th></tr></thead><tbody>" +
+          auditData.entries.map(a =>
+            "<tr><td class=\"mono\">" + a.seq + "</td>" +
+            "<td><strong>" + esc(a.action) + "</strong><br><span class=\"mono muted\">" + esc(a.rule_id) + "</span></td>" +
+            "<td><span class=\"pill " + esc(a.policy_verdict) + "\">" + esc(a.policy_verdict) + "</span></td>" +
+            "<td class=\"mono\">" + esc(a.call_sid) + "</td>" +
+            "<td class=\"mono\" title=\"" + esc(a.entry_hash) + "\">" + esc(a.entry_hash.slice(0, 18)) + "…</td></tr>"
+          ).join("") + "</tbody></table>";
+      }
+      await verifyChain();
+    }
+    async function loadTwimlPreview() {
+      const res = await fetch("/twiml/inbound", { method: "POST" });
+      document.getElementById("twiml-preview").textContent = await res.text();
+    }
+    const sse = new EventSource("/api/events");
+    sse.onmessage = () => refreshAll();
+    refreshAll();
+    loadTwimlPreview();
+  </script>
+</body>
+</html>
