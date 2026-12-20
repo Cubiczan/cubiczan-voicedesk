@@ -74,6 +74,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "llm_provider": cfg.llm_provider,
             "twilio_configured": cfg.twilio_configured,
             "twilio_phone_number": cfg.twilio_phone_number or None,
+            "twilio_phone_display": cfg.twilio_phone_display or None,
+            "twilio_auth_mode": (
+                "api_key" if cfg.twilio_api_key_configured else ("auth_token" if cfg.twilio_auth_token else None)
+            ),
             "audit_chain_valid": chain["valid"],
             "audit_entries": chain["total_entries"],
         }

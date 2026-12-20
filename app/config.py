@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     # Twilio configuration
     twilio_account_sid: str = ""
     twilio_auth_token: str = ""
+    # Optional API key credentials (used for REST calls instead of the auth token)
+    twilio_api_key: str = ""
+    twilio_api_secret: str = ""
     twilio_phone_number: str = ""
     twilio_validate_signature: bool = False
     twilio_escalation_number: str = ""
@@ -49,12 +52,32 @@ class Settings(BaseSettings):
     governance_auto_approve_limit_usd: float = 25000.0
 
     @property
+    def twilio_api_key_configured(self) -> bool:
+        return bool(self.twilio_api_key and self.twilio_api_secret)
+
+    @property
+    def twilio_rest_auth(self) -> tuple[str, str] | None:
+        """Basic-auth pair for Twilio REST calls: API key/secret preferred, else SID/auth token."""
+        if self.twilio_api_key_configured:
+            return (self.twilio_api_key, self.twilio_api_secret)
+        if self.twilio_auth_token:
+            return (self.twilio_account_sid, self.twilio_auth_token)
+        return None
+
+    @property
     def twilio_configured(self) -> bool:
         return bool(
             self.twilio_account_sid
-            and self.twilio_auth_token
             and self.twilio_phone_number
+            and (self.twilio_auth_token or self.twilio_api_key_configured)
         )
+
+    @property
+    def twilio_phone_display(self) -> str:
+        n = self.twilio_phone_number
+        if len(n) == 12 and n.startswith("+1") and n[2:].isdigit():
+            return f"+1 ({n[2:5]}) {n[5:8]}-{n[8:]}"
+        return n
 
 
 @lru_cache(maxsize=1)

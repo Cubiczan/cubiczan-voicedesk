@@ -15,3 +15,7 @@ dist/
 build/
 *.egg-info/
 deploy/voicedesk.env
+demo/*.mp4
+demo/**/*.mp4
+demo/**/*.webm
+demo/**/*.wav

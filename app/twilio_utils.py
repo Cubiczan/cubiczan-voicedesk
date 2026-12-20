@@ -154,7 +154,8 @@ async def place_outbound_call(
             "mode": "dry_run",
             "status": "not_sent_credentials_unconfigured",
             "message": (
-                "Twilio credentials (TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_PHONE_NUMBER) "
+                "Twilio credentials (TWILIO_ACCOUNT_SID, TWILIO_PHONE_NUMBER, and TWILIO_AUTH_TOKEN "
+                "or TWILIO_API_KEY + TWILIO_API_SECRET) "
                 "are not configured yet. Returning the exact Twilio REST CreateCall payload."
             ),
             "endpoint": "https://api.twilio.com/2010-04-01/Accounts/{AccountSid}/Calls.json",
@@ -166,7 +167,7 @@ async def place_outbound_call(
     async with httpx.AsyncClient(timeout=15.0) as client:
         resp = await client.post(
             endpoint,
-            auth=(settings.twilio_account_sid, settings.twilio_auth_token),
+            auth=settings.twilio_rest_auth,
             data=payload,
         )
         resp.raise_for_status()

@@ -83,6 +83,7 @@
     <div class="badges">
       <span id="badge-llm" class="badge info">LLM: loading...</span>
       <span id="badge-twilio" class="badge warn">Twilio: checking...</span>
+      <span id="badge-live-number" class="badge ok" style="display:none;font-size:13px;"></span>
       <span id="badge-chain" class="badge ok">Audit Chain: verifying...</span>
     </div>
   </header>
@@ -300,6 +301,11 @@
       const tw = document.getElementById("badge-twilio");
       tw.textContent = health.twilio_configured ? ("Twilio: LIVE (" + health.twilio_phone_number + ")") : "Twilio: Dry-Run (Local Sim)";
       tw.className = "badge " + (health.twilio_configured ? "ok" : "warn");
+      const ln = document.getElementById("badge-live-number");
+      if (health.twilio_configured && health.twilio_phone_number) {
+        ln.textContent = "Live Twilio Number: " + (health.twilio_phone_display || health.twilio_phone_number) + " · call to try it";
+        ln.style.display = "";
+      } else { ln.style.display = "none"; }
       const totalBarges = callsData.calls.reduce((acc, c) => acc + (c.barge_in_count || 0), 0);
       document.getElementById("kpi-calls").textContent = callsData.count;
       document.getElementById("kpi-tickets").textContent = ticketsData.count;
